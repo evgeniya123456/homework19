@@ -1,0 +1,85 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <map>
+#include <set>
+#include <queue>
+
+int main() {
+    std::setlocale(LC_ALL, "");
+
+    std::map<std::string, std::vector<std::string>> definition_map = {
+        {"яблуко", {"фрукт", "червоний"}},
+        {"фрукт", {"плід", "рослина"}},
+        {"червоний", {"колір"}},
+        {"банан", {"фрукт", "жовтий"}},
+        {"жовтий", {"колір"}}
+    };
+
+    std::set<std::string> all_words;
+    for (const auto& [word, deps] : definition_map) {
+        all_words.insert(word);
+        for (const auto& dep : deps) {
+            all_words.insert(dep);
+        }
+    }
+
+    std::map<std::string, std::vector<std::string>> adj;
+    std::map<std::string, int> in_degree;
+
+    for (const auto& word : all_words) {
+        in_degree[word] = 0;
+    }
+
+    for (const auto& [word, deps] : definition_map) {
+        for (const auto& dep : deps) {
+            adj[dep].push_back(word); 
+            in_degree[word]++;
+        }
+    }
+
+    std::queue<std::string> q;
+    for (const auto& word : all_words) {
+        if (in_degree[word] == 0) {
+            q.push(word);
+        }
+    }
+
+    std::vector<std::string> order;
+
+    while (!q.empty()) {
+        std::string curr = q.front();
+        q.pop();
+        order.push_back(curr);
+
+        for (const auto& next_word : adj[curr]) {
+            in_degree[next_word]--;
+            if (in_degree[next_word] == 0) {
+                q.push(next_word);
+            }
+        }
+    }
+
+    if (order.size() != all_words.size()) {
+        std::cerr << "Помилка: виявлено порочне коло (цикл) у визначеннях!" << std::endl;
+        return 1;
+    }
+
+    std::ofstream outfile("output.txt");
+    if (!outfile.is_open()) {
+        std::cerr << "Не вдалося створити або відкрити файл output.txt" << std::endl;
+        return 1;
+    }
+
+    outfile << "Пронумеровані слова (базові йдуть першими):\n";
+    outfile << "----------------------------------------\n";
+    for (size_t i = 0; i < order.size(); ++i) {
+        outfile << i + 1 << ". " << order[i] << "\n";
+    }
+
+    outfile.close();
+    std::cout << "Результат успішно збережено у файл output.txt!" << std::endl;
+
+    return 0;
+}
